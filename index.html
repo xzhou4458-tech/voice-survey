@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>音色评估系统</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f7f6f3;color:#1a1a1a;min-height:100vh}
+.wrap{max-width:600px;margin:0 auto;padding:2rem 1.25rem 4rem}
+.page{display:none;animation:fadeIn .2s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h1{font-size:21px;font-weight:500;margin-bottom:4px}
+.sub{font-size:13px;color:#888;margin-bottom:1.75rem;line-height:1.6}
+.card{background:#fff;border:0.5px solid #e5e3dd;border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:1rem}
+.card-title{font-size:12px;font-weight:500;color:#aaa;margin-bottom:.75rem;letter-spacing:.06em;text-transform:uppercase}
+input[type=text],input[type=password]{width:100%;padding:10px 12px;border:0.5px solid #ddd;border-radius:8px;font-size:14px;background:#fff;color:#1a1a1a;outline:none;transition:.15s}
+input[type=text]:focus,input[type=password]:focus{border-color:#4f8ef7;box-shadow:0 0 0 3px rgba(79,142,247,.1)}
+input.url-input{font-size:12px;font-family:monospace;color:#555}
+label.lbl{font-size:13px;color:#666;display:block;margin-bottom:5px}
+audio{width:100%;height:34px;border-radius:6px;display:block;margin-top:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 20px;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;border:0.5px solid #ddd;background:#f7f6f3;color:#1a1a1a;transition:.15s}
+.btn:hover{background:#eeece8}
+.btn.primary{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.btn.primary:hover{background:#333}
+.btn.primary:disabled{background:#bbb;border-color:#bbb;cursor:not-allowed}
+.btn.danger{color:#c0392b;border-color:#f0c0bb;background:#fff}
+.btn.danger:hover{background:#fdf0f0}
+.btn.sm{padding:6px 12px;font-size:12px}
+.btn.full{width:100%;text-align:left;justify-content:flex-start}
+.btn-row{display:flex;gap:8px;margin-top:1rem;flex-wrap:wrap}
+.url-slot{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;padding:10px 0;border-bottom:0.5px solid #f0ede8}
+.url-slot:last-child{border-bottom:none;padding-bottom:0}
+.slot-n{width:28px;height:28px;border-radius:50%;background:#e8effd;color:#1a56db;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:6px}
+.slot-right{min-width:0}
+.slot-preview{margin-top:6px;display:none}
+.dim-block{padding:14px 0;border-bottom:0.5px solid #f0ede8}
+.dim-block:last-child{border-bottom:none;padding-bottom:0}
+.dim-q{font-size:14px;font-weight:500;line-height:1.5;margin-bottom:6px}
+.dim-hint{font-size:11px;color:#aaa;margin-bottom:10px}
+.score-btns{display:flex;gap:5px;flex-wrap:wrap}
+.score-btn{width:36px;height:36px;border-radius:7px;border:0.5px solid #ddd;background:#f7f6f3;font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.1s;color:#666}
+.score-btn:hover{background:#e8effd;border-color:#a0bcf0;color:#1a56db}
+.score-btn.on{background:#1a1a1a;border-color:#1a1a1a;color:#fff}
+.score-ends{display:flex;justify-content:space-between;font-size:11px;color:#bbb;margin-top:5px;padding:0 2px}
+.progress{height:3px;background:#e5e3dd;border-radius:2px;margin-bottom:1.25rem;overflow:hidden}
+.progress-fill{height:100%;background:#1a1a1a;border-radius:2px;transition:width .3s}
+.step-lbl{font-size:12px;color:#aaa;margin-bottom:.75rem}
+.nav-row{display:flex;gap:8px;margin-top:1.25rem}
+.nav-row .btn{flex:1}
+.tab-row{display:flex;gap:6px;margin-bottom:1.5rem}
+.tab{padding:7px 16px;border-radius:20px;font-size:13px;cursor:pointer;border:0.5px solid #e0ddd5;background:transparent;color:#888;transition:.15s}
+.tab.active{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.resp-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:0.5px solid #f0ede8}
+.resp-row:last-child{border-bottom:none;padding-bottom:0}
+.resp-name{font-size:14px;font-weight:500;flex:1}
+.resp-time{font-size:12px;color:#bbb}
+.rank-item{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:0.5px solid #f0ede8}
+.rank-item:last-child{border-bottom:none;padding-bottom:0}
+.rank-n{font-size:18px;font-weight:600;min-width:22px}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.bar-lbl{font-size:11px;color:#aaa;min-width:40px;flex-shrink:0}
+.bar-bg{flex:1;height:4px;background:#eee;border-radius:2px;overflow:hidden}
+.bar-fill{height:100%;border-radius:2px}
+.bar-val{font-size:11px;font-weight:500;min-width:28px;text-align:right;color:#666}
+.rank-score{text-align:right;flex-shrink:0}
+.rank-total{font-size:20px;font-weight:600;color:#1a56db}
+.rank-max{font-size:11px;color:#bbb}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:#e8effd;color:#1a56db}
+.ai-box{background:#fff;border:0.5px solid #e5e3dd;border-radius:10px;padding:1.25rem 1.5rem;margin-top:1rem;font-size:14px;line-height:1.8;white-space:pre-wrap}
+.ai-box.loading{color:#bbb;font-style:italic}
+.code-box{background:#f0ede8;border-radius:8px;padding:12px 14px;font-family:monospace;font-size:12px;word-break:break-all;color:#1a1a1a;line-height:1.5}
+.info{font-size:13px;color:#888;line-height:1.6}
+.badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#e8effd;color:#1a56db;font-size:11px;font-weight:600;margin-left:4px}
+.alert{font-size:13px;padding:10px 14px;border-radius:8px;margin-bottom:1rem;line-height:1.5}
+.alert.error{background:#fdf0f0;color:#c0392b;border:0.5px solid #f0c0bb}
+.alert.success{background:#f0faf5;color:#166534;border:0.5px solid #a7f3d0}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:5px}
+.spinner.dark{border-color:#ddd;border-top-color:#666}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{color:#bbb;font-size:14px;text-align:center;padding:2rem 0}
+a{color:#1a56db}
+.sep{height:0.5px;background:#f0ede8;margin:.75rem 0}
+.listen-tip{background:#f0f4ff;border:0.5px solid #c7d7f9;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:13px;color:#3a5abf;line-height:1.6}
+.w-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.w-label{font-size:13px;min-width:52px;color:#555}
+.w-val{font-size:13px;font-weight:500;min-width:34px;text-align:right;color:#1a56db}
+.elim-badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:#fff3cd;color:#92600a;border:0.5px solid #f0d080;margin-left:6px}
+.dispute-badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:#fdf0f0;color:#c0392b;border:0.5px solid #f0c0bb;margin-left:4px}
+.rank-meta{font-size:11px;color:#aaa;margin-top:2px}
+.saved-hint{font-size:12px;color:#166534;background:#f0faf5;border:0.5px solid #a7f3d0;border-radius:6px;padding:5px 10px;margin-top:10px;display:inline-block}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- 首页 -->
+<div id="pg-home" class="page active">
+  <h1>音色评估系统</h1>
+  <p class="sub">请选择你的身份</p>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <button class="btn primary full" style="padding:16px 20px" id="btn-admin-entry" onclick="adminEntry()">
+      <div>
+        <div style="font-size:15px">管理员</div>
+        <div style="font-size:12px;opacity:.6;margin-top:2px;font-weight:400" id="admin-entry-sub">填入音频链接 · 生成问卷码 · 查看结果 · AI 分析</div>
+      </div>
+    </button>
+    <button class="btn full" style="padding:16px 20px" onclick="showPage('pg-reviewer-enter')">
+      <div>
+        <div style="font-size:15px">评审员</div>
+        <div style="font-size:12px;color:#999;margin-top:2px;font-weight:400">输入问卷码 · 收听录音 · 打分提交</div>
+      </div>
+    </button>
+  </div>
+  <div id="saved-hint-home" style="display:none;margin-top:10px">
+    <span class="saved-hint">✓ 已记住管理员账号，点管理员直接进入</span>
+  </div>
+</div>
+
+<!-- 管理员：API Key -->
+<div id="pg-admin-key" class="page">
+  <button class="btn sm" onclick="showPage('pg-home')" style="margin-bottom:1.25rem">← 返回</button>
+  <h1>管理员登录</h1>
+  <p class="sub">需要 JSONBin Master Key 来存储评分数据（免费，只存链接和评分）。<br>
+  注册：<a href="https://jsonbin.io" target="_blank">jsonbin.io</a> → 登录 → <strong>API Keys</strong> → 复制 Master Key（$2b$ 开头）</p>
+  <div class="card">
+    <label class="lbl">JSONBin Master Key</label>
+    <input type="password" id="admin-key-input" placeholder="$2b$10$..." />
+  </div>
+  <div id="admin-key-err" class="alert error" style="display:none"></div>
+  <div class="btn-row">
+    <button class="btn primary" onclick="adminLogin()">进入管理后台 →</button>
+  </div>
+</div>
+
+<!-- 管理员：主界面 -->
+<div id="pg-admin-main" class="page">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem">
+    <h1>管理后台</h1>
+    <button class="btn sm danger" onclick="adminLogout()">退出并清除</button>
+  </div>
+  <div class="tab-row">
+    <button class="tab active" id="tab-btn-urls" onclick="switchAdminTab('urls')">音频链接</button>
+    <button class="tab" id="tab-btn-responses" onclick="switchAdminTab('responses')">反馈<span class="badge" id="resp-badge">0</span></button>
+    <button class="tab" id="tab-btn-analysis" onclick="switchAdminTab('analysis')">分析结果</button>
+  </div>
+
+  <div id="admin-tab-urls">
+    <div class="card">
+      <div class="card-title">9 个音色的音频直链</div>
+      <p class="info" style="margin-bottom:.75rem">将每个音频的直链粘贴进来（链接须可直接访问，无需登录）。填好后点「发布问卷」。</p>
+      <div class="sep"></div>
+      <div id="url-slots"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn primary" id="btn-publish" onclick="publishSurvey()">发布问卷</button>
+      <button class="btn" onclick="clearAllURLs()">清除全部链接</button>
+    </div>
+    <div id="publish-result" style="display:none;margin-top:1.25rem">
+      <div class="card">
+        <div class="card-title">问卷码（发给评审员）</div>
+        <div class="code-box" id="survey-code-display"></div>
+        <p class="info" style="margin-top:10px">将本 HTML 文件与以上问卷码一起发给评审员，他们选择「评审员」后输入即可开始打分。</p>
+        <div class="btn-row" style="margin-top:.75rem">
+          <button class="btn sm" onclick="copyCode()">复制问卷码</button>
+        </div>
+      </div>
+    </div>
+    <div id="update-success" class="alert success" style="display:none;margin-top:.75rem">✓ 问卷已更新</div>
+  </div>
+
+  <div id="admin-tab-responses" style="display:none">
+    <div id="resp-loading" style="text-align:center;padding:2rem 0;color:#bbb;font-size:14px"><span class="spinner dark"></span>加载中…</div>
+    <div class="card" id="resp-card" style="display:none">
+      <div class="card-title">评审员列表</div>
+      <div id="resp-list"></div>
+    </div>
+    <div id="resp-actions" class="btn-row" style="display:none">
+      <button class="btn danger sm" onclick="clearAllResponses()">删除所有数据</button>
+      <button class="btn sm" onclick="refreshResponses()">刷新</button>
+    </div>
+  </div>
+
+  <div id="admin-tab-analysis" style="display:none">
+    <div id="analysis-loading" style="text-align:center;padding:2rem 0;color:#bbb;font-size:14px"><span class="spinner dark"></span>加载中…</div>
+    <div id="analysis-content" style="display:none">
+      <div class="card">
+        <div class="card-title">维度权重调节</div>
+        <p class="info" style="margin-bottom:12px">拖动滑块调整三个维度的权重占比，排名实时更新。</p>
+        <div id="weight-sliders"></div>
+        <div style="font-size:12px;color:#aaa;margin-top:8px;text-align:right">合计：<span id="weight-total">100</span>%</div>
+      </div>
+      <div class="card" style="display:flex;align-items:center;gap:12px;padding:1rem 1.25rem">
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:500;margin-bottom:2px">淘汰线</div>
+          <div style="font-size:11px;color:#aaa">任一维度平均分低于此值，标记为⚠不推荐</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <input type="range" id="elim-threshold" min="1" max="8" value="5" step="1" style="width:80px" oninput="onWeightChange()">
+          <span id="elim-val" style="font-size:14px;font-weight:500;min-width:16px">5</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">加权排名</div>
+        <div id="ranking-list"></div>
+      </div>
+      <div style="font-size:12px;color:#aaa;line-height:1.7;margin-bottom:1rem">📊 <strong>离散度（±）</strong>反映意见一致性——数值越低说明评审员评价越统一，越高说明分歧越大。</div>
+      <div class="card" id="conclusion-card">
+        <div class="card-title">综合结论</div>
+        <div id="conclusion-body"></div>
+      </div>
+    </div>
+    <div class="empty" id="analysis-empty" style="display:none">暂无评分数据</div>
+  </div>
+</div>
+
+<!-- 评审员：输入码 -->
+<div id="pg-reviewer-enter" class="page">
+  <button class="btn sm" onclick="showPage('pg-home')" style="margin-bottom:1.25rem">← 返回</button>
+  <h1>开始评分</h1>
+  <p class="sub">输入管理员发来的问卷码和你的姓名</p>
+  <div class="card">
+    <label class="lbl">问卷码</label>
+    <input type="text" id="reviewer-code" placeholder="粘贴问卷码" style="font-family:monospace;font-size:12px" />
+    <div style="height:12px"></div>
+    <label class="lbl">你的姓名</label>
+    <input type="text" id="reviewer-name" placeholder="请输入姓名" />
+  </div>
+  <div id="reviewer-err" class="alert error" style="display:none"></div>
+  <div class="btn-row">
+    <button class="btn primary" id="btn-start-review" onclick="startReview()">开始评分 →</button>
+  </div>
+</div>
+
+<!-- 评审：打分 -->
+<div id="pg-review" class="page">
+  <div class="progress"><div class="progress-fill" id="rv-prog"></div></div>
+  <div class="step-lbl" id="rv-step"></div>
+  <div class="listen-tip">
+    📋 <strong>收听提示：</strong>录音前段为 IVR 导航语音，请拖动到约 <strong>30 秒</strong>处——听到用户说退保并转接后，<strong>转接后的部分才是本次评测的音色</strong>，请针对这段打分。
+  </div>
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <div id="rv-num" style="width:32px;height:32px;border-radius:50%;background:#e8effd;color:#1a56db;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0"></div>
+      <div id="rv-title" style="font-size:16px;font-weight:500"></div>
+    </div>
+    <audio id="rv-audio" controls preload="none"></audio>
+    <div id="rv-no-audio" style="display:none;font-size:13px;color:#bbb;padding:8px 0">（该音色暂无音频链接）</div>
+  </div>
+  <div class="card" id="rv-dims"></div>
+  <div class="nav-row">
+    <button class="btn" id="rv-prev" onclick="prevVoice()">← 上一个</button>
+    <button class="btn primary" id="rv-next" onclick="nextVoice()">下一个 →</button>
+  </div>
+</div>
+
+<!-- 完成 -->
+<div id="pg-done" class="page">
+  <div style="text-align:center;padding:3rem 0 2rem">
+    <div style="font-size:52px;margin-bottom:1rem">✓</div>
+    <h1>提交成功</h1>
+    <p class="sub" style="margin-top:8px">感谢你的评分！</p>
+    <button class="btn" style="margin-top:1.5rem" onclick="showPage('pg-reviewer-enter')">重新填写</button>
+  </div>
+</div>
+
+</div>
+<script>
+const JSONBIN='https://api.jsonbin.io/v3/b';
+const LS_KEY='vsurvey-admin-v3';
+const DIMS=[
+  {name:'转接后，你会以为自己接到了真人客服吗？',hint:'1 = 完全不像真人　10 = 完全像真人'},
+  {name:'每个播报环节，听起来更像真人在按流程服务，而不是机器在念稿？',hint:'1 = 明显像机器　10 = 非常像真人在服务'},
+  {name:'如果它在道歉或安抚你，你会觉得有诚意、不敷衍吗？',hint:'1 = 完全没诚意　10 = 非常有诚意'}
+];
+const DIM_SHORTS=['像真人','流程感','诚意感'];
+const N=9;
+
+let adminKey='',surveyBinId='',surveyRecord=null;
+let audioURLs=new Array(N).fill('');
+let reviewerName='',curVoice=0,scores=[];
+let reviewBinId='',reviewKey='';
+
+function saveAdminState(){try{localStorage.setItem(LS_KEY,JSON.stringify({adminKey,surveyBinId,audioURLs}));}catch(e){}}
+function loadAdminState(){try{const s=JSON.parse(localStorage.getItem(LS_KEY)||'{}');if(s.adminKey)adminKey=s.adminKey;if(s.surveyBinId)surveyBinId=s.surveyBinId;if(s.audioURLs)audioURLs=s.audioURLs;return!!s.adminKey;}catch(e){return false;}}
+function clearAdminState(){localStorage.removeItem(LS_KEY);}
+
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function encodeCode(id,k){return btoa(unescape(encodeURIComponent(id+'::'+k)));}
+function decodeCode(c){try{const s=decodeURIComponent(escape(atob(c.trim())));const i=s.indexOf('::');if(i<0)return null;return[s.slice(0,i),s.slice(i+2)];}catch(e){return null;}}
+function fmtTime(ts){const d=new Date(ts);return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;}
+
+async function binCreate(k,data){const r=await fetch(JSONBIN,{method:'POST',headers:{'Content-Type':'application/json','X-Master-Key':k,'X-Bin-Name':'voice-survey','X-Bin-Private':'false'},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw new Error(j.message||'HTTP '+r.status);return j.metadata.id;}
+async function binRead(k,id){const r=await fetch(`${JSONBIN}/${id}/latest`,{headers:{'X-Master-Key':k}});const j=await r.json();if(!r.ok)throw new Error(j.message||'HTTP '+r.status);return j.record;}
+async function binUpdate(k,id,data){const r=await fetch(`${JSONBIN}/${id}`,{method:'PUT',headers:{'Content-Type':'application/json','X-Master-Key':k},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw new Error(j.message||'HTTP '+r.status);return j.record;}
+
+window.addEventListener('DOMContentLoaded',()=>{
+  const hasSaved=loadAdminState();
+  if(hasSaved){
+    document.getElementById('saved-hint-home').style.display='block';
+    document.getElementById('admin-entry-sub').textContent='上次账号已记住，点此直接进入后台';
+  }
+});
+
+function adminEntry(){
+  if(adminKey){
+    renderURLSlots();
+    showPage('pg-admin-main');
+    switchAdminTab('urls');
+    if(surveyBinId){
+      document.getElementById('survey-code-display').textContent=encodeCode(surveyBinId,adminKey);
+      document.getElementById('publish-result').style.display='block';
+      document.getElementById('btn-publish').textContent='更新问卷';
+    }
+  } else {
+    showPage('pg-admin-key');
+  }
+}
+
+function adminLogin(){
+  const k=document.getElementById('admin-key-input').value.trim();
+  const err=document.getElementById('admin-key-err');
+  if(!k){err.textContent='请输入 Master Key';err.style.display='block';return;}
+  err.style.display='none';
+  adminKey=k;saveAdminState();
+  document.getElementById('saved-hint-home').style.display='block';
+  document.getElementById('admin-entry-sub').textContent='上次账号已记住，点此直接进入后台';
+  renderURLSlots();showPage('pg-admin-main');switchAdminTab('urls');
+}
+function adminLogout(){
+  if(!confirm('退出并清除本机保存的 API Key 和问卷码？'))return;
+  clearAdminState();
+  adminKey='';surveyBinId='';surveyRecord=null;audioURLs=new Array(N).fill('');
+  document.getElementById('admin-key-input').value='';
+  document.getElementById('publish-result').style.display='none';
+  document.getElementById('saved-hint-home').style.display='none';
+  document.getElementById('admin-entry-sub').textContent='填入音频链接 · 生成问卷码 · 查看结果 · AI 分析';
+  showPage('pg-home');
+}
+function switchAdminTab(tab){
+  ['urls','responses','analysis'].forEach(t=>{document.getElementById('admin-tab-'+t).style.display=t===tab?'block':'none';document.getElementById('tab-btn-'+t).classList.toggle('active',t===tab);});
+  if(tab==='responses')refreshResponses();
+  if(tab==='analysis')refreshAnalysis();
+}
+
+function renderURLSlots(){
+  const c=document.getElementById('url-slots');c.innerHTML='';
+  for(let i=0;i<N;i++){
+    const div=document.createElement('div');div.className='url-slot';
+    const url=audioURLs[i]||'';
+    div.innerHTML=`<div class="slot-n">${i+1}</div><div class="slot-right"><input type="text" class="url-input" placeholder="https://..." value="${url.replace(/"/g,'&quot;')}" oninput="handleURLInput(this,${i})" onblur="previewAudio(this,${i})"/><div class="slot-preview" id="preview-${i}">${url?`<audio src="${url}" controls preload="none" style="width:100%;height:28px;border-radius:4px;margin-top:4px"></audio>`:''}</div></div>`;
+    c.appendChild(div);
+    if(url)document.getElementById('preview-'+i).style.display='block';
+  }
+}
+function handleURLInput(el,i){audioURLs[i]=el.value.trim();saveAdminState();}
+function previewAudio(el,i){
+  const url=el.value.trim();audioURLs[i]=url;saveAdminState();
+  const p=document.getElementById('preview-'+i);
+  if(url){p.innerHTML=`<audio src="${url}" controls preload="none" style="width:100%;height:28px;border-radius:4px;margin-top:4px"></audio>`;p.style.display='block';}
+  else{p.style.display='none';}
+}
+function clearAllURLs(){if(!confirm('确定清除所有链接吗？'))return;audioURLs=new Array(N).fill('');saveAdminState();renderURLSlots();document.getElementById('publish-result').style.display='none';}
+
+async function publishSurvey(){
+  const filled=audioURLs.filter(u=>u.trim()).length;
+  if(filled===0){alert('请至少填入一条音频链接');return;}
+  if(filled<N&&!confirm(`只填了 ${filled}/9 条链接，确定发布吗？`))return;
+  const btn=document.getElementById('btn-publish');btn.disabled=true;btn.innerHTML='<span class="spinner"></span>发布中…';
+  try{
+    const data={audioURLs,responses:[]};
+    if(surveyBinId){const ex=await binRead(adminKey,surveyBinId);data.responses=ex.responses||[];await binUpdate(adminKey,surveyBinId,data);document.getElementById('update-success').style.display='block';setTimeout(()=>document.getElementById('update-success').style.display='none',3000);}
+    else{surveyBinId=await binCreate(adminKey,data);saveAdminState();}
+    document.getElementById('survey-code-display').textContent=encodeCode(surveyBinId,adminKey);
+    document.getElementById('publish-result').style.display='block';
+    btn.textContent='更新问卷';
+  }catch(e){alert('发布失败：'+e.message);}
+  finally{btn.disabled=false;}
+}
+function copyCode(){const code=document.getElementById('survey-code-display').textContent;navigator.clipboard.writeText(code).then(()=>alert('已复制！')).catch(()=>prompt('请手动复制：',code));}
+
+async function refreshResponses(){
+  if(!surveyBinId){document.getElementById('resp-loading').innerHTML='<span style="color:#bbb">请先发布问卷</span>';return;}
+  document.getElementById('resp-loading').style.display='block';document.getElementById('resp-card').style.display='none';document.getElementById('resp-actions').style.display='none';
+  try{surveyRecord=await binRead(adminKey,surveyBinId);renderResponses(surveyRecord.responses||[]);}
+  catch(e){document.getElementById('resp-loading').innerHTML='<span style="color:#c0392b">加载失败：'+e.message+'</span>';}
+}
+function renderResponses(arr){
+  document.getElementById('resp-loading').style.display='none';
+  document.getElementById('resp-badge').textContent=arr.length;
+  const list=document.getElementById('resp-list');list.innerHTML='';
+  if(!arr.length){list.innerHTML='<div class="empty">暂无反馈</div>';document.getElementById('resp-card').style.display='block';document.getElementById('resp-actions').style.display='none';return;}
+  arr.forEach((r,idx)=>{
+    const wrap=document.createElement('div');wrap.style.cssText='border-bottom:0.5px solid #f0ede8;padding:10px 0';
+    // header row
+    const header=document.createElement('div');header.style.cssText='display:flex;align-items:center;gap:10px';
+    header.innerHTML=`<div class="resp-name">${r.name}</div><div class="resp-time">${fmtTime(r.timestamp)}</div><button class="btn sm" onclick="toggleDetail(${idx})" id="toggle-${idx}" style="margin-left:auto">展开 ▾</button><button class="btn danger sm" onclick="deleteResp(${idx})">删除</button>`;
+    wrap.appendChild(header);
+    // detail table (hidden by default)
+    const detail=document.createElement('div');detail.id=`detail-${idx}`;detail.style.display='none';
+    // build table
+    let tableHtml='<div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th style="text-align:left;padding:4px 6px;color:#aaa;font-weight:500;border-bottom:0.5px solid #eee">音色</th>';
+    DIMS.forEach((_,di)=>tableHtml+=`<th style="text-align:center;padding:4px 6px;color:#aaa;font-weight:500;border-bottom:0.5px solid #eee">${DIM_SHORTS[di]}</th>`);
+    tableHtml+='<th style="text-align:center;padding:4px 6px;color:#aaa;font-weight:500;border-bottom:0.5px solid #eee">合计</th></tr></thead><tbody>';
+    for(let vi=0;vi<N;vi++){
+      const row=r.scores[vi]||[];
+      const total=row.reduce((a,b)=>a+b,0);
+      const allZero=row.every(v=>v===0);
+      tableHtml+=`<tr style="background:${vi%2===0?'#fafaf8':'#fff'}"><td style="padding:4px 6px;color:#555">音色 ${vi+1}</td>`;
+      DIMS.forEach((_,di)=>{
+        const v=row[di]||0;
+        const color=v>=8?'#166534':v>=5?'#555':'#c0392b';
+        tableHtml+=`<td style="text-align:center;padding:4px 6px;font-weight:500;color:${allZero?'#ccc':color}">${allZero?'—':v}</td>`;
+      });
+      tableHtml+=`<td style="text-align:center;padding:4px 6px;font-weight:500;color:${allZero?'#ccc':'#1a56db'}">${allZero?'—':total}</td></tr>`;
+    }
+    tableHtml+='</tbody></table></div>';
+    detail.innerHTML=tableHtml;
+    wrap.appendChild(detail);
+    list.appendChild(wrap);
+  });
+  document.getElementById('resp-card').style.display='block';document.getElementById('resp-actions').style.display='flex';
+}
+function toggleDetail(idx){
+  const d=document.getElementById('detail-'+idx);
+  const btn=document.getElementById('toggle-'+idx);
+  const open=d.style.display==='none';
+  d.style.display=open?'block':'none';
+  btn.textContent=open?'收起 ▴':'展开 ▾';
+}
+async function deleteResp(idx){if(!confirm('确定删除？'))return;surveyRecord.responses.splice(idx,1);try{await binUpdate(adminKey,surveyBinId,surveyRecord);renderResponses(surveyRecord.responses);}catch(e){alert('删除失败：'+e.message);}}
+async function clearAllResponses(){if(!confirm('确定删除所有反馈数据？此操作不可撤销。'))return;surveyRecord.responses=[];try{await binUpdate(adminKey,surveyBinId,surveyRecord);renderResponses([]);}catch(e){alert('失败：'+e.message);}}
+
+let weights=[34,33,33];
+let cachedResponses=[];
+
+function renderWeightSliders(){
+  const c=document.getElementById('weight-sliders');c.innerHTML='';
+  const labels=['像真人客服','流程服务感','道歉诚意感'];
+  weights.forEach((w,i)=>{
+    const row=document.createElement('div');row.className='w-row';
+    row.innerHTML=`<span class="w-label">${labels[i]}</span><input type="range" min="0" max="100" value="${w}" step="1" style="flex:1" oninput="onWeightSlide(this,${i})"><span class="w-val" id="wv-${i}">${w}%</span>`;
+    c.appendChild(row);
+  });
+}
+
+function onWeightSlide(el,i){
+  weights[i]=+el.value;
+  const total=weights.reduce((a,b)=>a+b,0);
+  document.getElementById('weight-total').textContent=total;
+  document.getElementById('weight-total').style.color=total===100?'#aaa':'#c0392b';
+  document.getElementById('wv-'+i).textContent=weights[i]+'%';
+  if(cachedResponses.length)renderRanking(cachedResponses);
+}
+
+function onWeightChange(){
+  document.getElementById('elim-val').textContent=document.getElementById('elim-threshold').value;
+  if(cachedResponses.length)renderRanking(cachedResponses);
+}
+
+function stdDev(arr){
+  if(arr.length<2)return 0;
+  const m=arr.reduce((a,b)=>a+b,0)/arr.length;
+  return Math.sqrt(arr.reduce((s,v)=>s+(v-m)**2,0)/arr.length);
+}
+
+async function refreshAnalysis(){
+  if(!surveyBinId){document.getElementById('analysis-loading').innerHTML='<span style="color:#bbb">请先发布问卷</span>';return;}
+  document.getElementById('analysis-loading').style.display='block';document.getElementById('analysis-content').style.display='none';document.getElementById('analysis-empty').style.display='none';
+  try{
+    surveyRecord=await binRead(adminKey,surveyBinId);
+    const arr=surveyRecord.responses||[];
+    document.getElementById('analysis-loading').style.display='none';
+    if(!arr.length){document.getElementById('analysis-empty').style.display='block';return;}
+    cachedResponses=arr;
+    renderWeightSliders();
+    renderRanking(arr);
+    document.getElementById('analysis-content').style.display='block';
+  }catch(e){document.getElementById('analysis-loading').innerHTML='<span style="color:#c0392b">加载失败：'+e.message+'</span>';}
+}
+
+function renderRanking(arr){
+  const elimThreshold=+document.getElementById('elim-threshold').value;
+  const totalWeight=weights.reduce((a,b)=>a+b,0)||100;
+
+  const stats=Array.from({length:N},(_,vi)=>{
+    const dimStats=DIMS.map((_,di)=>{
+      const vals=arr.map(r=>(r.scores[vi]||[])[di]||0).filter(x=>x>0);
+      const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;
+      const sd=stdDev(vals);
+      return{avg,sd,n:vals.length};
+    });
+    const weighted=dimStats.reduce((s,d,i)=>s+d.avg*(weights[i]/totalWeight),0)*3;
+    const eliminated=dimStats.some(d=>d.avg>0&&d.avg<elimThreshold);
+    const highDispute=dimStats.some(d=>d.sd>2.5);
+    return{vi,dimStats,weighted,eliminated,highDispute};
+  });
+  stats.sort((a,b)=>b.weighted-a.weighted);
+
+  const rankColors=['#f59e0b','#94a3b8','#b45309'];
+  const list=document.getElementById('ranking-list');list.innerHTML='';
+  stats.forEach((t,rank)=>{
+    const c=t.eliminated?'#ddd':(rankColors[rank]||'#4f8ef7');
+    const item=document.createElement('div');item.className='rank-item';
+    if(t.eliminated)item.style.opacity='0.6';
+    let bars=t.dimStats.map((d,di)=>{
+      const pct=d.avg/10*100;
+      const sdPct=Math.min(d.sd/10*100,30);
+      return`<div class="bar-row">
+        <span class="bar-lbl">${DIM_SHORTS[di]}</span>
+        <div class="bar-bg" style="position:relative">
+          <div class="bar-fill" style="width:${pct}%;background:${c}"></div>
+          ${d.n>1?`<div style="position:absolute;top:0;height:100%;left:${Math.max(pct-sdPct,0)}%;width:${sdPct*2}%;background:rgba(0,0,0,.08);border-radius:2px"></div>`:''}
+        </div>
+        <span class="bar-val">${d.avg>0?d.avg.toFixed(1):'—'}${d.n>1?'<span style="color:#ccc;font-size:10px"> ±'+d.sd.toFixed(1)+'</span>':''}</span>
+      </div>`;
+    }).join('');
+    const badges=(t.eliminated?'<span class="elim-badge">⚠ 不推荐</span>':'')+(t.highDispute&&!t.eliminated?'<span class="dispute-badge">分歧较大</span>':'');
+    const rankLabel=t.eliminated?'—':rank+1;
+    item.innerHTML=`
+      <div class="rank-n" style="color:${c}">${rankLabel}</div>
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:500;margin-bottom:2px;display:flex;align-items:center;flex-wrap:wrap;gap:4px">
+          音色 ${t.vi+1}${rank===0&&!t.eliminated?'<span class="tag">推荐</span>':''}${badges}
+        </div>
+        <div class="rank-meta">${arr.length} 人评分 · 加权得分 ${t.weighted.toFixed(1)} / 30</div>
+        <div style="margin-top:8px">${bars}</div>
+      </div>`;
+    list.appendChild(item);
+  });
+  renderConclusion(stats, arr.length);
+}
+
+function renderConclusion(stats, nRespondents){
+  const el = document.getElementById('conclusion-body');
+  const elimThreshold = +document.getElementById('elim-threshold').value;
+  const valid = stats.filter(s => !s.eliminated);
+  const elim  = stats.filter(s => s.eliminated);
+  const lines = [];
+
+  lines.push(`<p style="font-size:13px;color:#888;margin-bottom:12px">基于 <strong>${nRespondents}</strong> 位评审员的评分数据。${nRespondents < 3 ? '⚠ 当前样本量较少，结论仅供参考，建议等更多人填写后再决策。' : ''}</p>`);
+
+  if(valid.length === 0){
+    lines.push(`<div class="alert error">所有音色均触发淘汰线（任一维度均分低于 ${elimThreshold}），建议降低淘汰线或重新评估录音质量。</div>`);
+    el.innerHTML = lines.join(''); return;
+  }
+
+  const top = valid[0];
+  const topAvgs = top.dimStats.map(d => d.avg.toFixed(1));
+  const allHighConsensus = top.dimStats.every(d => d.sd <= 1.5);
+  const consensusText = allHighConsensus ? '，且各评审意见高度一致' : (top.highDispute ? '，但评审员之间存在一定分歧' : '');
+
+  lines.push(`<div style="background:#f0faf5;border:0.5px solid #a7f3d0;border-radius:8px;padding:12px 14px;margin-bottom:12px"><div style="font-size:13px;font-weight:500;color:#166534;margin-bottom:4px">✅ 首推：音色 ${top.vi+1}</div><div style="font-size:13px;color:#166534;line-height:1.7">综合加权得分 <strong>${top.weighted.toFixed(1)} / 30</strong>${consensusText}。三项均分：像真人 ${topAvgs[0]}、流程感 ${topAvgs[1]}、诚意感 ${topAvgs[2]}。</div></div>`);
+
+  if(valid.length >= 2){
+    const second = valid[1];
+    const gap = (top.weighted - second.weighted).toFixed(1);
+    const gapText = +gap < 1 ? `与首推相差仅 ${gap} 分，可作为备选` : `综合得分 ${second.weighted.toFixed(1)} / 30，与首推差距 ${gap} 分`;
+    lines.push(`<div style="font-size:13px;color:#555;margin-bottom:12px">🔹 <strong>次推：音色 ${second.vi+1}</strong> — ${gapText}。</div>`);
+  }
+
+  if(elim.length > 0){
+    const elimNames = elim.map(s=>`音色 ${s.vi+1}`).join('、');
+    lines.push(`<div style="font-size:13px;color:#888;margin-bottom:12px">⚠ <strong>不推荐：${elimNames}</strong> — 至少一项维度低于淘汰线（${elimThreshold} 分）。</div>`);
+  }
+
+  const disputed = valid.filter(s => s.highDispute && s !== valid[0]);
+  if(disputed.length > 0){
+    lines.push(`<div style="font-size:13px;color:#888;">🔸 ${disputed.map(s=>`音色 ${s.vi+1}`).join('、')} 评审分歧较大（标准差 > 2.5），建议组织听音会统一意见后再决策。</div>`);
+  }
+
+  el.innerHTML = lines.join('');
+}
+
+async function startReview(){
+  const codeRaw=document.getElementById('reviewer-code').value.trim();
+  const name=document.getElementById('reviewer-name').value.trim();
+  const err=document.getElementById('reviewer-err');err.style.display='none';
+  if(!codeRaw){err.textContent='请输入问卷码';err.style.display='block';return;}
+  if(!name){err.textContent='请输入姓名';err.style.display='block';return;}
+  const dec=decodeCode(codeRaw);
+  if(!dec){err.textContent='问卷码格式错误，请检查是否完整复制';err.style.display='block';return;}
+  const[binId,key]=dec;
+  const btn=document.getElementById('btn-start-review');btn.disabled=true;btn.innerHTML='<span class="spinner"></span>加载中…';
+  try{
+    surveyRecord=await binRead(key,binId);
+    reviewerName=name;curVoice=0;scores=Array.from({length:N},()=>new Array(DIMS.length).fill(0));
+    reviewBinId=binId;reviewKey=key;
+    renderReviewPage();showPage('pg-review');
+  }catch(e){err.textContent='加载失败：'+e.message+'（请检查问卷码是否正确）';err.style.display='block';}
+  finally{btn.disabled=false;btn.textContent='开始评分 →';}
+}
+
+function renderReviewPage(){
+  const v=curVoice;
+  document.getElementById('rv-prog').style.width=((v+1)/N*100)+'%';
+  document.getElementById('rv-step').textContent=`音色 ${v+1} / ${N}`;
+  document.getElementById('rv-num').textContent=v+1;
+  document.getElementById('rv-title').textContent=`音色 ${v+1}`;
+  // update audio only when voice changes — never touch ap while rendering scores
+  const ap=document.getElementById('rv-audio'),noAudio=document.getElementById('rv-no-audio');
+  const src=(surveyRecord?.audioURLs||[])[v]||'';
+  if(ap.dataset.voice !== String(v)){
+    ap.dataset.voice=String(v);
+    if(src){ap.src=src;ap.style.display='block';noAudio.style.display='none';}
+    else{ap.src='';ap.style.display='none';noAudio.style.display='block';}
+  }
+  renderScoreDims(v);
+  document.getElementById('rv-prev').disabled=v===0;
+  document.getElementById('rv-prev').style.opacity=v===0?'0.3':'1';
+  document.getElementById('rv-next').textContent=v===N-1?'提交 ✓':'下一个 →';
+}
+function renderScoreDims(v){
+  const dims=document.getElementById('rv-dims');dims.innerHTML='';
+  DIMS.forEach((d,di)=>{
+    const block=document.createElement('div');block.className='dim-block';
+    const cur=scores[v][di];
+    let btns='';for(let s=1;s<=10;s++)btns+=`<button class="score-btn${cur===s?' on':''}" onclick="setScore(${di},${s})">${s}</button>`;
+    block.innerHTML=`<div class="dim-q">${di+1}. ${d.name}</div><div class="dim-hint">${d.hint}</div><div class="score-btns">${btns}</div><div class="score-ends"><span>不像 / 没有</span><span>非常像 / 非常有</span></div>`;
+    dims.appendChild(block);
+  });
+}
+function setScore(di,val){
+  const v=curVoice;
+  scores[v][di]=scores[v][di]===val?0:val;
+  // only update button highlight — never touch the audio element
+  document.getElementById('rv-dims').querySelectorAll('.dim-block')[di]
+    .querySelectorAll('.score-btn').forEach((btn,idx)=>{
+      btn.className='score-btn'+(scores[v][di]===(idx+1)?' on':'');
+    });
+}
+function prevVoice(){if(curVoice>0){curVoice--;renderReviewPage();}}
+async function nextVoice(){
+  if(scores[curVoice].some(x=>x===0)&&!confirm('有问题未评分，确定继续吗？'))return;
+  if(curVoice<N-1){curVoice++;renderReviewPage();return;}
+  const btn=document.getElementById('rv-next');btn.disabled=true;btn.innerHTML='<span class="spinner"></span>提交中…';
+  try{
+    const latest=await binRead(reviewKey,reviewBinId);
+    latest.responses=[...(latest.responses||[]),{name:reviewerName,timestamp:Date.now(),scores}];
+    await binUpdate(reviewKey,reviewBinId,latest);
+    showPage('pg-done');
+  }catch(e){alert('提交失败：'+e.message+'\n请检查网络后重试');}
+  finally{btn.disabled=false;btn.textContent='提交 ✓';}
+}
+</script>
+</body>
+</html>
